@@ -404,6 +404,84 @@ class ApiClient {
     if (row == null) throw ApiException('Scene not found.', 404);
     return MnemonicScene.fromJson(Map<String, dynamic>.from(row));
   }
+
+  // ---- Discover Videos ----
+
+  Future<DiscoverStatsResponse> getDiscoverStats() async {
+    final res = await http
+        .get(_uri('/api/discover'), headers: _headers)
+        .timeout(const Duration(seconds: 60));
+    return DiscoverStatsResponse.fromJson(_json(res));
+  }
+
+  Future<DiscoverRunResponse> runDiscover({
+    required List<String> themes,
+    int minMinutes = 20,
+    int perTheme = 5,
+    int maxPerBook = 2,
+    bool includeRss = true,
+    DiscoverOverrides? overrides,
+  }) async {
+    final res = await http
+        .post(
+          _uri('/api/discover'),
+          headers: _headers,
+          body: jsonEncode({
+            'themes': themes,
+            'minMinutes': minMinutes,
+            'perTheme': perTheme,
+            'maxPerBook': maxPerBook,
+            'includeRss': includeRss,
+            'overrides': (overrides ?? const DiscoverOverrides()).toJson(),
+            if (apiKey.isNotEmpty) 'apiKey': apiKey,
+          }),
+        )
+        .timeout(const Duration(seconds: 150));
+    return DiscoverRunResponse.fromJson(_json(res));
+  }
+
+  // ---- Search All (cross-library catalog) ----
+
+  Future<CatalogResponse> getWorkspacesCatalog() async {
+    final res = await http
+        .get(_uri('/api/db/workspaces/catalog'), headers: _headers)
+        .timeout(const Duration(seconds: 60));
+    return CatalogResponse.fromJson(_json(res));
+  }
+
+  Future<CatalogResponse> refreshWorkspacesCatalog() async {
+    final res = await http
+        .post(
+          _uri('/api/db/workspaces/catalog'),
+          headers: _headers,
+          body: jsonEncode({'action': 'refresh'}),
+        )
+        .timeout(const Duration(minutes: 3));
+    return CatalogResponse.fromJson(_json(res));
+  }
+
+  Future<String> createVideoShareToken(
+    String videoId, {
+    String? library,
+    String? owner,
+  }) async {
+    final res = await http.post(
+      _uri('/api/share/video'),
+      headers: _headers,
+      body: jsonEncode({
+        'videoId': videoId,
+        'enable': true,
+        'library': ?library,
+        if (owner != null && owner.isNotEmpty) 'owner': owner,
+      }),
+    );
+    final j = _json(res);
+    final token = j['token']?.toString();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Could not create share link.', res.statusCode);
+    }
+    return token;
+  }
 }
 
 class ApiException implements Exception {

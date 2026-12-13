@@ -622,4 +622,19 @@ class AppState extends ChangeNotifier {
     refreshPrompts();
     refreshEssays();
   }
+
+  Future<void> switchWorkspaceByTarget({
+    required String library,
+    String? owner,
+  }) async {
+    final isCanon = (owner == null || owner.isEmpty) && library == 'canon';
+    await api.switchWorkspace(
+      isCanon ? '' : library,
+      owner: (owner != null && owner.isNotEmpty) ? owner : null,
+    );
+    await refreshWorkspaces();
+    await refreshVideos();
+    refreshPrompts();
+    refreshEssays();
+  }
 }

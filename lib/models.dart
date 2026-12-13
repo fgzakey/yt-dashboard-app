@@ -673,3 +673,469 @@ class MnemonicScene {
     );
   }
 }
+
+// ---- Discover Videos (zero-quota YouTube recommendations) ----
+
+class DiscoverDomain {
+  final String slug;
+  final String title;
+  const DiscoverDomain(this.slug, this.title);
+}
+
+const kDiscoverDomains = [
+  DiscoverDomain('love-and-connection', 'Love and Connection'),
+  DiscoverDomain('creativity-and-play', 'Creativity and Play'),
+  DiscoverDomain('liberty-and-abundance', 'Liberty and Abundance'),
+  DiscoverDomain('character-and-personality', 'Character and Personality'),
+  DiscoverDomain('wisdom-and-intelligence', 'Wisdom and Intelligence'),
+  DiscoverDomain('progress-and-exploration', 'Progress and Exploration'),
+];
+
+class DiscoverWorkspace {
+  final String name;
+  final String? owner;
+
+  const DiscoverWorkspace({this.name = 'canon', this.owner});
+
+  String get id =>
+      (owner != null && owner!.isNotEmpty) ? '$owner/$name' : name;
+
+  factory DiscoverWorkspace.fromJson(Map<String, dynamic> j) =>
+      DiscoverWorkspace(
+        name: j['name']?.toString() ?? 'canon',
+        owner: j['owner']?.toString(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'owner': ?owner,
+      };
+}
+
+class DiscoverSeedBook {
+  final String id;
+  final String title;
+  final String? author;
+
+  const DiscoverSeedBook({required this.id, required this.title, this.author});
+
+  factory DiscoverSeedBook.fromJson(Map<String, dynamic> j) => DiscoverSeedBook(
+        id: j['id']?.toString() ?? '',
+        title: j['title']?.toString() ?? 'Untitled',
+        author: j['author']?.toString(),
+      );
+}
+
+class DiscoverSeedChannel {
+  final String name;
+  final int count;
+
+  const DiscoverSeedChannel({required this.name, this.count = 0});
+
+  factory DiscoverSeedChannel.fromJson(Map<String, dynamic> j) =>
+      DiscoverSeedChannel(
+        name: j['name']?.toString() ?? '',
+        count: (j['count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class DiscoverSeedQuery {
+  final String source;
+  final String lang;
+  final String q;
+
+  const DiscoverSeedQuery({
+    this.source = '',
+    this.lang = '',
+    required this.q,
+  });
+
+  factory DiscoverSeedQuery.fromJson(Map<String, dynamic> j) =>
+      DiscoverSeedQuery(
+        source: j['source']?.toString() ?? '',
+        lang: j['lang']?.toString() ?? '',
+        q: j['q']?.toString() ?? '',
+      );
+}
+
+class DiscoverSeedPlan {
+  final List<DiscoverSeedBook> books;
+  final List<DiscoverSeedChannel> channels;
+  final List<DiscoverSeedQuery> queries;
+
+  const DiscoverSeedPlan({
+    this.books = const [],
+    this.channels = const [],
+    this.queries = const [],
+  });
+
+  factory DiscoverSeedPlan.fromJson(Map<String, dynamic> j) => DiscoverSeedPlan(
+        books: ((j['books'] as List?) ?? [])
+            .map((e) => DiscoverSeedBook.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        channels: ((j['channels'] as List?) ?? [])
+            .map((e) =>
+                DiscoverSeedChannel.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+        queries: ((j['queries'] as List?) ?? [])
+            .map(
+                (e) => DiscoverSeedQuery.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+}
+
+class DiscoverStats {
+  final int? books;
+  final int? videos;
+  final int? graphNodes;
+  final int? embeddedNodes;
+  final Map<String, int> domainCounts;
+  final int? filtered;
+  final int? queriesRun;
+  final int? rssPolledChannels;
+
+  const DiscoverStats({
+    this.books,
+    this.videos,
+    this.graphNodes,
+    this.embeddedNodes,
+    this.domainCounts = const {},
+    this.filtered,
+    this.queriesRun,
+    this.rssPolledChannels,
+  });
+
+  factory DiscoverStats.fromJson(Map<String, dynamic> j) {
+    final dc = <String, int>{};
+    if (j['domainCounts'] is Map) {
+      for (final entry in (j['domainCounts'] as Map).entries) {
+        final v = (entry.value as num?)?.toInt();
+        if (v != null) dc[entry.key.toString()] = v;
+      }
+    }
+    return DiscoverStats(
+      books: (j['books'] as num?)?.toInt(),
+      videos: (j['videos'] as num?)?.toInt(),
+      graphNodes: (j['graphNodes'] as num?)?.toInt(),
+      embeddedNodes: (j['embeddedNodes'] as num?)?.toInt(),
+      domainCounts: dc,
+      filtered: (j['filtered'] as num?)?.toInt(),
+      queriesRun: (j['queriesRun'] as num?)?.toInt(),
+      rssPolledChannels: (j['rssPolledChannels'] as num?)?.toInt(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'books': ?books,
+        'videos': ?videos,
+        'graphNodes': ?graphNodes,
+        'embeddedNodes': ?embeddedNodes,
+        if (domainCounts.isNotEmpty) 'domainCounts': domainCounts,
+        'filtered': ?filtered,
+        'queriesRun': ?queriesRun,
+        'rssPolledChannels': ?rssPolledChannels,
+      };
+}
+
+class DiscoverMatchedNode {
+  final String title;
+  final String? source;
+  final double? sim;
+
+  const DiscoverMatchedNode({required this.title, this.source, this.sim});
+
+  factory DiscoverMatchedNode.fromJson(Map<String, dynamic> j) =>
+      DiscoverMatchedNode(
+        title: j['title']?.toString() ?? '',
+        source: j['source']?.toString(),
+        sim: (j['sim'] as num?)?.toDouble(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'source': ?source,
+        'sim': ?sim,
+      };
+}
+
+class DiscoverVideoItem {
+  final String videoId;
+  final String? url;
+  final String title;
+  final String channel;
+  final String? durationText;
+  final String? viewsText;
+  final String? publishedText;
+  final double score;
+  final String? discoverySource;
+  final bool isLibraryChannel;
+  final String? description;
+  final List<DiscoverMatchedNode> matchedNodes;
+
+  const DiscoverVideoItem({
+    required this.videoId,
+    this.url,
+    required this.title,
+    this.channel = '',
+    this.durationText,
+    this.viewsText,
+    this.publishedText,
+    this.score = 0,
+    this.discoverySource,
+    this.isLibraryChannel = false,
+    this.description,
+    this.matchedNodes = const [],
+  });
+
+  String get watchUrl {
+    if (url != null &&
+        (url!.startsWith('http://') || url!.startsWith('https://'))) {
+      return url!;
+    }
+    return 'https://www.youtube.com/watch?v=${Uri.encodeComponent(videoId)}';
+  }
+
+  factory DiscoverVideoItem.fromJson(Map<String, dynamic> j) =>
+      DiscoverVideoItem(
+        videoId: j['videoId']?.toString() ?? '',
+        url: j['url']?.toString(),
+        title: j['title']?.toString() ?? 'Untitled',
+        channel: j['channel']?.toString() ?? '',
+        durationText: j['durationText']?.toString(),
+        viewsText: j['viewsText']?.toString(),
+        publishedText: j['publishedText']?.toString(),
+        score: (j['score'] as num?)?.toDouble() ?? 0.0,
+        discoverySource: j['discoverySource']?.toString(),
+        isLibraryChannel: j['isLibraryChannel'] as bool? ?? false,
+        description: j['description']?.toString(),
+        matchedNodes: ((j['matchedNodes'] as List?) ?? [])
+            .map((e) =>
+                DiscoverMatchedNode.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'videoId': videoId,
+        'url': ?url,
+        'title': title,
+        'channel': channel,
+        'durationText': ?durationText,
+        'viewsText': ?viewsText,
+        'publishedText': ?publishedText,
+        'score': score,
+        'discoverySource': ?discoverySource,
+        'isLibraryChannel': isLibraryChannel,
+        'description': ?description,
+        'matchedNodes': matchedNodes.map((n) => n.toJson()).toList(),
+      };
+}
+
+class DiscoverThemeGroup {
+  final String slug;
+  final String title;
+  final List<DiscoverVideoItem> items;
+
+  const DiscoverThemeGroup({
+    required this.slug,
+    required this.title,
+    this.items = const [],
+  });
+
+  factory DiscoverThemeGroup.fromJson(Map<String, dynamic> j) =>
+      DiscoverThemeGroup(
+        slug: j['slug']?.toString() ?? '',
+        title: j['title']?.toString() ?? '',
+        items: ((j['items'] as List?) ?? [])
+            .map((e) =>
+                DiscoverVideoItem.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'slug': slug,
+        'title': title,
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+class DiscoverOverrides {
+  final List<String> excludedBooks;
+  final List<String> excludedChannels;
+  final Map<String, List<String>> customQueries;
+
+  const DiscoverOverrides({
+    this.excludedBooks = const [],
+    this.excludedChannels = const [],
+    this.customQueries = const {},
+  });
+
+  int get activeCount =>
+      excludedBooks.length +
+      excludedChannels.length +
+      customQueries.values.fold<int>(0, (s, l) => s + l.length);
+
+  factory DiscoverOverrides.fromJson(Map<String, dynamic> j) {
+    final cq = <String, List<String>>{};
+    if (j['customQueries'] is Map) {
+      for (final entry in (j['customQueries'] as Map).entries) {
+        if (entry.value is List) {
+          cq[entry.key.toString()] =
+              (entry.value as List).map((e) => e.toString()).toList();
+        }
+      }
+    }
+    return DiscoverOverrides(
+      excludedBooks: ((j['excludedBooks'] as List?) ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      excludedChannels: ((j['excludedChannels'] as List?) ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      customQueries: cq,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'excludedBooks': excludedBooks,
+        'excludedChannels': excludedChannels,
+        'customQueries': customQueries,
+      };
+}
+
+class DiscoverStatsResponse {
+  final DiscoverWorkspace workspace;
+  final DiscoverStats? stats;
+  final Map<String, DiscoverSeedPlan> seedPlan;
+
+  const DiscoverStatsResponse({
+    required this.workspace,
+    this.stats,
+    this.seedPlan = const {},
+  });
+
+  factory DiscoverStatsResponse.fromJson(Map<String, dynamic> j) {
+    final sp = <String, DiscoverSeedPlan>{};
+    if (j['seedPlan'] is Map) {
+      for (final entry in (j['seedPlan'] as Map).entries) {
+        if (entry.value is Map) {
+          sp[entry.key.toString()] = DiscoverSeedPlan.fromJson(
+              Map<String, dynamic>.from(entry.value));
+        }
+      }
+    }
+    return DiscoverStatsResponse(
+      workspace: j['workspace'] is Map
+          ? DiscoverWorkspace.fromJson(
+              Map<String, dynamic>.from(j['workspace']))
+          : const DiscoverWorkspace(),
+      stats: j['stats'] is Map
+          ? DiscoverStats.fromJson(Map<String, dynamic>.from(j['stats']))
+          : null,
+      seedPlan: sp,
+    );
+  }
+}
+
+class DiscoverRunResponse {
+  final DiscoverWorkspace workspace;
+  final bool semantic;
+  final DiscoverStats? stats;
+  final Map<String, DiscoverSeedPlan> seedPlan;
+  final String? generatedAt;
+  final List<DiscoverThemeGroup> themes;
+
+  const DiscoverRunResponse({
+    required this.workspace,
+    this.semantic = false,
+    this.stats,
+    this.seedPlan = const {},
+    this.generatedAt,
+    this.themes = const [],
+  });
+
+  factory DiscoverRunResponse.fromJson(Map<String, dynamic> j) {
+    final sp = <String, DiscoverSeedPlan>{};
+    if (j['seedPlan'] is Map) {
+      for (final entry in (j['seedPlan'] as Map).entries) {
+        if (entry.value is Map) {
+          sp[entry.key.toString()] = DiscoverSeedPlan.fromJson(
+              Map<String, dynamic>.from(entry.value));
+        }
+      }
+    }
+    return DiscoverRunResponse(
+      workspace: j['workspace'] is Map
+          ? DiscoverWorkspace.fromJson(
+              Map<String, dynamic>.from(j['workspace']))
+          : const DiscoverWorkspace(),
+      semantic: j['semantic'] as bool? ?? false,
+      stats: j['stats'] is Map
+          ? DiscoverStats.fromJson(Map<String, dynamic>.from(j['stats']))
+          : null,
+      seedPlan: sp,
+      generatedAt: j['generatedAt']?.toString(),
+      themes: ((j['themes'] as List?) ?? [])
+          .map((e) => DiscoverThemeGroup.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
+// ---- Search All (cross-library catalog) ----
+
+class CatalogItem {
+  final String kind; // book | video
+  final String sourceId;
+  final String title;
+  final String author;
+  final String owner; // '' for canon
+  final String library; // 'canon' or workspace name
+  final int? addedAt;
+  final int? extractedAt;
+
+  const CatalogItem({
+    required this.kind,
+    required this.sourceId,
+    required this.title,
+    this.author = '',
+    this.owner = '',
+    required this.library,
+    this.addedAt,
+    this.extractedAt,
+  });
+
+  String get catalogKey => owner.isNotEmpty ? '$owner/$library' : library;
+
+  static int? _parseMs(dynamic v) {
+    if (v == null || v == '') return null;
+    if (v is num) return v.toInt();
+    final dt = DateTime.tryParse(v.toString());
+    return dt?.millisecondsSinceEpoch;
+  }
+
+  factory CatalogItem.fromJson(Map<String, dynamic> j) => CatalogItem(
+        kind: j['kind']?.toString() ?? 'book',
+        sourceId: j['source_id']?.toString() ?? '',
+        title: j['title']?.toString() ?? '',
+        author: j['author']?.toString() ?? '',
+        owner: j['owner']?.toString() ?? '',
+        library: j['library']?.toString() ?? 'canon',
+        addedAt: _parseMs(j['added_at']),
+        extractedAt: _parseMs(j['extracted_at']),
+      );
+}
+
+class CatalogResponse {
+  final List<CatalogItem> items;
+  final String? refreshedAt;
+
+  const CatalogResponse({this.items = const [], this.refreshedAt});
+
+  factory CatalogResponse.fromJson(Map<String, dynamic> j) => CatalogResponse(
+        items: ((j['items'] as List?) ?? [])
+            .map((e) => CatalogItem.fromJson(Map<String, dynamic>.from(e)))
+            .where((e) => e.sourceId.isNotEmpty)
+            .toList(),
+        refreshedAt: j['refreshed_at']?.toString(),
+      );
+}

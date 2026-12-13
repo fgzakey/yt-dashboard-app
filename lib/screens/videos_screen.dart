@@ -6,6 +6,7 @@ import '../main.dart';
 import '../models.dart';
 import '../yt_links.dart';
 import 'playlist_import_sheet.dart';
+import 'search_all_screen.dart';
 import 'video_detail_screen.dart';
 
 /// Short label for the value the list is CURRENTLY ordered by, so a row's
@@ -163,6 +164,14 @@ class _VideosScreenState extends State<VideosScreen> {
                 ? 'Videos (${shown.length} / ${state.videos.length})'
                 : 'Videos (${state.videos.length})'),
         actions: [
+          IconButton(
+            tooltip: 'Search all libraries',
+            icon: const Icon(Icons.travel_explore),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchAllScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Import playlist',
             icon: const Icon(Icons.playlist_play),
