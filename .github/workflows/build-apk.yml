@@ -41,6 +41,12 @@ jobs:
             sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
           sed -i 's#android:label="yt_dashboard_app"#android:label="YT Dashboard"#' "$M"
 
+      # Replace the default blue Flutter launcher icon with the tracked
+      # YouTube-colored Flutter icon across all mipmap densities.
+      - name: Apply custom launcher icon
+        run: |
+          cp -r assets/icon/mipmap-* android/app/src/main/res/
+
       # Version = pubspec version name + CI run number as the build number,
       # so every push produces a distinct, traceable APK.
       - name: Compute version

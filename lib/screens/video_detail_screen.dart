@@ -529,26 +529,69 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
-                // Live link: opens the video in the YouTube app at this chapter.
-                trailing: chapterUrl == null
-                    ? null
-                    : IconButton(
+                // Live link + per-chapter share: opens YouTube or shares this specific chapter.
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Share chapter',
+                      icon: const Icon(Icons.share_outlined),
+                      onPressed: () => _shareSingleChapter(
+                        context,
+                        v,
+                        c,
+                        i,
+                        displayChapters,
+                        chapterUrl: chapterUrl,
+                        asFile: false,
+                      ),
+                    ),
+                    if (chapterUrl != null)
+                      IconButton(
                         tooltip: 'Watch from ${_fmtTime(start!)}',
                         icon: const Icon(Icons.play_circle_outline),
                         onPressed: () => _openUrl(chapterUrl),
                       ),
+                  ],
+                ),
                 onTap: () => showDialog(
                   context: context,
-                  builder: (_) => Dialog.fullscreen(
+                  builder: (dlgCtx) => Dialog.fullscreen(
                     child: Scaffold(
                       appBar: AppBar(
                         title: Text(title,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         leading: IconButton(
                            icon: const Icon(Icons.close),
-                           onPressed: () => Navigator.pop(context),
+                           onPressed: () => Navigator.pop(dlgCtx),
                         ),
                         actions: [
+                          IconButton(
+                            tooltip: 'Share chapter text & link',
+                            icon: const Icon(Icons.share_outlined),
+                            onPressed: () => _shareSingleChapter(
+                              dlgCtx,
+                              v,
+                              c,
+                              i,
+                              displayChapters,
+                              chapterUrl: chapterUrl,
+                              asFile: false,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Download chapter (.md)',
+                            icon: const Icon(Icons.download_outlined),
+                            onPressed: () => _shareSingleChapter(
+                              dlgCtx,
+                              v,
+                              c,
+                              i,
+                              displayChapters,
+                              chapterUrl: chapterUrl,
+                              asFile: true,
+                            ),
+                          ),
                           if (chapterUrl != null)
                             IconButton(
                               tooltip: 'Watch from ${_fmtTime(start!)}',
@@ -589,6 +632,69 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     final mm = m.toString().padLeft(2, '0');
     final ss = s.toString().padLeft(2, '0');
     return h > 0 ? '$h:$mm:$ss' : '$m:$ss';
+  }
+
+  Future<void> _shareSingleChapter(
+    BuildContext originCtx,
+    Video v,
+    Map<String, dynamic> c,
+    int index,
+    List<dynamic> chapterList, {
+    String? chapterUrl,
+    bool asFile = false,
+  }) async {
+    final box = originCtx.findRenderObject() as RenderBox?;
+    final origin =
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final title = (c['title'] ?? 'Chapter ${index + 1}').toString().trim();
+    final start = (c['start'] as num?)?.toInt() ?? 0;
+    final ts = _fmtTime(start);
+    final entry = formatChapterMarkdown(c);
+    final transcript = v.chapterText(index, chapterList: chapterList);
+
+    if (asFile) {
+      final md = [
+        '# ${v.title ?? 'Video'} — $title',
+        '## $ts — $title',
+        if (chapterUrl != null) '▶ [Watch on YouTube from $ts]($chapterUrl)',
+        entry.isNotEmpty ? entry : '_No AI summary yet._',
+        if (transcript.isNotEmpty) '### Chapter Transcript\n\n$transcript',
+      ].join('\n\n');
+      final name = downloadName(
+        title: v.title ?? 'Video',
+        kind: '${(index + 1).toString().padLeft(2, '0')} $title',
+        date: v.savedAt != null
+            ? DateTime.fromMillisecondsSinceEpoch(v.savedAt!)
+            : null,
+        ext: 'md',
+      );
+      await SharePlus.instance.share(ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(utf8.encode(md)),
+            mimeType: 'text/markdown',
+            name: name,
+          ),
+        ],
+        subject: '${v.title ?? 'Video'} — $title',
+        sharePositionOrigin: origin,
+      ));
+      return;
+    }
+
+    final summary = (c['summary'] ?? '').toString().trim();
+    final core = (c['coreIdea'] ?? '').toString().trim();
+    final lines = <String>[
+      '$title ($ts)${v.title != null ? ' — ${v.title}' : ''}',
+      if (summary.isNotEmpty) '\n$summary',
+      if (core.isNotEmpty) 'Core idea: $core',
+      if (chapterUrl != null) '\nYouTube: $chapterUrl',
+    ];
+    await SharePlus.instance.share(ShareParams(
+      text: lines.join('\n'),
+      subject: '$title — ${v.title ?? 'Video'}',
+      sharePositionOrigin: origin,
+    ));
   }
 
   Future<void> _exportChat(Video v) async {

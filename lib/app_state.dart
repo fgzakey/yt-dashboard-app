@@ -360,15 +360,35 @@ class AppState extends ChangeNotifier {
         if (sum.isNotEmpty) merged[i]['summary'] = sum;
       }
     }
-    if (identical(list, v.originalChapters) ||
-        (v.originalChapters != null && v.chapterSet == 'original')) {
+    final isOrigTarget = identical(list, v.originalChapters) ||
+        (targetChapters == null &&
+            v.originalChapters != null &&
+            v.chapterSet == 'original');
+    final isAiTarget = identical(list, v.aiChapters) ||
+        (targetChapters == null &&
+            v.aiChapters != null &&
+            v.chapterSet == 'ai');
+    if (isOrigTarget) {
       v.originalChapters = merged;
-    } else if (identical(list, v.aiChapters) ||
-        (v.aiChapters != null && v.chapterSet == 'ai')) {
+      if (v.chapterSet != 'ai') v.chapters = merged;
+    } else if (isAiTarget) {
       v.aiChapters = merged;
+      if (v.chapterSet != 'original') v.chapters = merged;
+    } else {
+      v.chapters = merged;
     }
-    v.chapters = merged;
     await saveVideo(v);
+    // If summarizing AI chapters while Original Chapters exist without summaries, summarize them too.
+    if (isAiTarget &&
+        v.originalChapters != null &&
+        v.originalChapters!.isNotEmpty &&
+        v.originalChapters!
+            .any((c) => c is! Map || (c['summary'] ?? '').toString().isEmpty)) {
+      try {
+        await summarizeChapters(v,
+            targetChapters: v.originalChapters, onProgress: onProgress);
+      } catch (_) {}
+    }
     return merged.where((c) => (c['summary'] ?? '').toString().isNotEmpty).length;
   }
 
@@ -442,6 +462,15 @@ class AppState extends ChangeNotifier {
       v.chapters = chs;
       v.chapterSet = 'ai';
       await saveVideo(v);
+      // Summarize original chapters if any lack summaries
+      if (v.originalChapters != null &&
+          v.originalChapters!.isNotEmpty &&
+          v.originalChapters!
+              .any((c) => c is! Map || (c['summary'] ?? '').toString().isEmpty)) {
+        try {
+          await summarizeChapters(v, targetChapters: v.originalChapters);
+        } catch (_) {}
+      }
     }
     return chs;
   }
